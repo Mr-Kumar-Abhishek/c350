@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run workspace unit tests
+        run: cargo test --lib --workspace
+
+  firmware-aarch64:
+    name: Bare-Metal Firmware (aarch64-unknown-none)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-none
+          components: llvm-tools
+      - name: Build freestanding AArch64 ELF
+        run: cargo build --release --target aarch64-unknown-none -p c350-os
+      - name: Convert to raw binary and enforce 1 MB flash limit
+        run: |
+          OBJCOPY="$(find "$(rustc --print sysroot)" -name llvm-objcopy | head -n 1)"
+          "$OBJCOPY" -O binary target/aarch64-unknown-none/release/c350-os target/aarch64-unknown-none/release/c350-os.bin
+          SZ=$(wc -c < target/aarch64-unknown-none/release/c350-os.bin)
+          echo "AArch64 firmware: $SZ / 1048576 bytes"
+          test "$SZ" -le 1048576
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c350-os-aarch64
+          path: |
+            target/aarch64-unknown-none/release/c350-os
+            target/aarch64-unknown-none/release/c350-os.bin
+
+  firmware-neptune-armv4t:
+    name: Motorola Neptune Firmware (armv4t-none-eabi)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src, llvm-tools
+      - name: Build freestanding ARMv4T Neptune ELF
+        run: cargo build --release -Z build-std=core --target armv4t-none-eabi -p c350-os
+      - name: Convert to raw binary and enforce 1 MB flash limit
+        run: |
+          OBJCOPY="$(find "$(rustc --print sysroot)" -name llvm-objcopy | head -n 1)"
+          "$OBJCOPY" -O binary target/armv4t-none-eabi/release/c350-os target/armv4t-none-eabi/release/c350-os.bin
+          SZ=$(wc -c < target/armv4t-none-eabi/release/c350-os.bin)
+          echo "Neptune ARMv4T firmware: $SZ / 1048576 bytes"
+          test "$SZ" -le 1048576
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c350-os-neptune-armv4t
+          path: |
+            target/armv4t-none-eabi/release/c350-os
+            target/armv4t-none-eabi/release/c350-os.bin

@@ -1,0 +1,53 @@
+name: Release Firmware (CD)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Firmware Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-none
+          components: llvm-tools
+
+      - name: Build AArch64 firmware
+        run: |
+          cargo build --release --target aarch64-unknown-none -p c350-os
+          OBJCOPY="$(find "$(rustc --print sysroot)" -name llvm-objcopy | head -n 1)"
+          "$OBJCOPY" -O binary target/aarch64-unknown-none/release/c350-os c350-os-aarch64.bin
+          cp target/aarch64-unknown-none/release/c350-os c350-os-aarch64.elf
+          test "$(wc -c < c350-os-aarch64.bin)" -le 1048576
+
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src, llvm-tools
+
+      - name: Build Motorola Neptune ARMv4T firmware
+        run: |
+          cargo build --release -Z build-std=core --target armv4t-none-eabi -p c350-os
+          OBJCOPY="$(find "$(rustc --print sysroot)" -name llvm-objcopy | head -n 1)"
+          "$OBJCOPY" -O binary target/armv4t-none-eabi/release/c350-os c350-os-neptune-armv4t.bin
+          cp target/armv4t-none-eabi/release/c350-os c350-os-neptune-armv4t.elf
+          test "$(wc -c < c350-os-neptune-armv4t.bin)" -le 1048576
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            c350-os-aarch64.elf
+            c350-os-aarch64.bin
+            c350-os-neptune-armv4t.elf
+            c350-os-neptune-armv4t.bin
+          generate_release_notes: true
