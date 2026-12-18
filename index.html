@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" data-cover="silver">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motorola C350 Bare-Metal Rust OS (c350)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <div class="badges">
+          <span class="badge">#![no_std]</span>
+          <span class="badge">#![no_main]</span>
+          <span class="badge">Zero External Crates</span>
+          <span class="badge">44,072 B / 1 MB Flash</span>
+        </div>
+        <button id="cover-toggle" class="cover-btn" type="button">
+          Cover: <span id="cover-label">Silver</span>
+        </button>
+      </div>
+      <h1>Motorola C350 Bare-Metal Rust OS</h1>
+      <p class="subtitle">
+        A freestanding Rust operating system kernel and firmware image modeled strictly on the
+        <strong>Motorola C350</strong> hardware &amp; feature specifications from
+        <a href="https://www.mobosdata.com/phone/motorola-c350/" target="_blank" rel="noopener">mobosdata.com</a>.
+      </p>
+      <div class="hero-actions">
+        <a class="btn primary" href="https://github.com/Mr-Kumar-Abhishek/c350" target="_blank" rel="noopener">View Repository</a>
+        <a class="btn secondary" href="#specs">Hardware Specs</a>
+        <a class="btn secondary" href="#build">Build &amp; Verify</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="lcd-preview" class="card grid-2">
+      <div>
+        <h2>96 × 65 CSTN Display Architecture</h2>
+        <p>
+          The C350 ships with a <strong>96 × 65 pixel</strong> CSTN LCD supporting
+          <strong>4,096 colors</strong> (12-bit <code>Rgb444</code>) and 5 text lines.
+          <code>c350-os</code> renders a 10 px status bar, 45 px 5-line content viewport,
+          and 10 px softkey bar, with Silver and Black changeable cover themes.
+        </p>
+        <ul class="compact-list">
+          <li><strong>Status Bar (10 px):</strong> GSM bars, GPRS <code>G</code>, SMS icon, Vibrate, 600 mAh battery</li>
+          <li><strong>Viewport (45 px):</strong> 5×7 bitmap font (ASCII 32–126), 5 text lines</li>
+          <li><strong>Softkeys (10 px):</strong> Left / Right action labels</li>
+        </ul>
+      </div>
+      <div class="phone-bezel">
+        <div class="earpiece"></div>
+        <div class="cstn-screen">
+          <div class="lcd-status">
+            <span>▂▄▆█ G ✉</span>
+            <span>[████]</span>
+          </div>
+          <div class="lcd-body">
+            <div class="lcd-carrier">GSM 900/1800</div>
+            <div class="lcd-time">12:00</div>
+            <div class="lcd-date">15/03/2003</div>
+          </div>
+          <div class="lcd-softkeys">
+            <span>Menu</span>
+            <span>Names</span>
+          </div>
+        </div>
+        <div class="moto-wordmark">MOTOROLA C350</div>
+      </div>
+    </section>
+
+    <section id="specs" class="card">
+      <h2>Hardware Specifications &amp; OS Mapping</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Subsystem</th>
+              <th>Motorola C350 Spec</th>
+              <th>Rust OS Implementation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>CPU / Boot</strong></td>
+              <td>Motorola Neptune (ARM7TDMI-S / ARMv4T, 52 MHz)</td>
+              <td><code>c350-arch</code>: <code>_start</code> asm, exception vectors, <code>aarch64.ld</code> &amp; <code>armv4t_neptune.ld</code></td>
+            </tr>
+            <tr>
+              <td><strong>Display</strong></td>
+              <td>CSTN LCD, 96 × 65 px (5 lines), 4,096 colors</td>
+              <td><code>c350-drivers::cstn_lcd</code>: 12-bit <code>Rgb444</code> framebuffer, 5×7 font, MMIO flush</td>
+            </tr>
+            <tr>
+              <td><strong>Memory &amp; Flash</strong></td>
+              <td>~1 MB internal flash, no card slot</td>
+              <td><code>c350-drivers::flash</code> + <code>c350-kernel::p2kfs</code> (256 × 4 KB sectors, CRC32)</td>
+            </tr>
+            <tr>
+              <td><strong>Quotas</strong></td>
+              <td>100 Phonebook, 10/5/5 Call Logs, 25 Voice Dial</td>
+              <td>Strictly enforced fixed-capacity tables in <code>P2kFs</code></td>
+            </tr>
+            <tr>
+              <td><strong>Network &amp; SIM</strong></td>
+              <td>2G GSM 900/1800 (850/1900), GPRS Class 8, Mini-SIM</td>
+              <td><code>c350-drivers::gsm_modem</code> (no EDGE, Wi-Fi, BT, IR, GPS, or Radio)</td>
+            </tr>
+            <tr>
+              <td><strong>Connectivity</strong></td>
+              <td>Mini-USB (PC sync &amp; data)</td>
+              <td><code>c350-drivers::usb</code> + <code>c350-os::at</code> (<code>AT</code>, <code>ATI</code>, <code>AT+CBC</code>, <code>AT+CSQ</code>, <code>AT+CPBR=?</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Sound</strong></td>
+              <td>16-voice polyphonic, composer, vibration (no loudspeaker/jack)</td>
+              <td><code>c350-drivers::audio</code>: 16-channel <code>PolyphonicSynth</code> + vibration GPIO</td>
+            </tr>
+            <tr>
+              <td><strong>Battery</strong></td>
+              <td>Removable Li-Ion 600 mAh (190 h standby, 4 h talk)</td>
+              <td><code>c350-drivers::pmu</code>: 600 mAh coulomb/discharge model</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>4-Crate Workspace</h2>
+        <ul class="compact-list">
+          <li><code>crates/c350-arch</code> — <code>_start</code> boot asm, exception vectors, volatile MMIO, <code>-nostdlib</code> intrinsics</li>
+          <li><code>crates/c350-drivers</code> — LCD, keypad matrix, 1 MB NOR flash, GSM/GPRS, 16-voice audio, Mini-USB, PMU</li>
+          <li><code>crates/c350-kernel</code> — Cooperative RTOS scheduler, <code>EventQueue&lt;32&gt;</code>, 1 kHz <code>SysTimer</code>, <code>P2kFs</code></li>
+          <li><code>crates/c350-os</code> — <code>kernel_main() -&gt; !</code> firmware, UI chrome, iTAP, AT parser, apps &amp; 3 games</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Built-In Applications &amp; Games</h2>
+        <ul class="compact-list">
+          <li><strong>Core:</strong> Idle &amp; Screensaver, Phone &amp; Call Records (10/5/5), Voice Dial (25), Phonebook (100)</li>
+          <li><strong>Comms:</strong> SMS &amp; EMS 5.0 (iTAP predictive text + multi-tap), WAP 1.2.1 WML browser</li>
+          <li><strong>Tools:</strong> Organizer (Clock/Alarm, Calendar, Calculator, Currency), 16-voice Composer, Settings</li>
+          <li><strong>Games:</strong> MotoGP, AstroSmash, Snood21</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="build" class="card">
+      <h2>Build &amp; Verification</h2>
+      <pre><code># Run all 14 unit tests across the 4 crates
+make test
+
+# Build freestanding ELF + raw binary and enforce 1 MB flash limit
+make size
+# -> Firmware image: target/release/c350-os.bin (44072 / 1048576 bytes)
+
+# Inspect freestanding static ELF headers and sections
+readelf -h -l -S target/release/c350-os</code></pre>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <p>Motorola C350 Bare-Metal Rust OS • <a href="https://github.com/Mr-Kumar-Abhishek/c350" target="_blank" rel="noopener">Mr-Kumar-Abhishek/c350</a></p>
+  </footer>
+
+  <script>
+    const btn = document.getElementById('cover-toggle');
+    const lbl = document.getElementById('cover-label');
+    btn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const next = root.getAttribute('data-cover') === 'silver' ? 'black' : 'silver';
+      root.setAttribute('data-cover', next);
+      lbl.textContent = next === 'silver' ? 'Silver' : 'Black';
+    });
+  </script>
+</body>
+</html>
