@@ -1,6 +1,7 @@
 # Motorola C350 Bare-Metal Rust OS (`c350`)
 
-**Project Page:** [https://mr-kumar-abhishek.github.io/c350/](https://mr-kumar-abhishek.github.io/c350/)
+**Project Page:** [https://mr-kumar-abhishek.github.io/c350/](https://mr-kumar-abhishek.github.io/c350/)  
+**COCOMO II.2000 Report:** [docs/COCOMO-2000-REPORT.md](docs/COCOMO-2000-REPORT.md) · [Web Report](https://mr-kumar-abhishek.github.io/c350/cocomo.html)
 
 A freestanding `#![no_std]` `#![no_main]` operating system kernel and firmware image written in Rust (zero external crates) modeled on the **Motorola C350** hardware and software specifications from [`https://www.mobosdata.com/phone/motorola-c350/`](https://www.mobosdata.com/phone/motorola-c350/).
 
