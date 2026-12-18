@@ -1,6 +1,6 @@
 use crate::ui::{ThemePalette, CONTENT_Y, LINE_H};
 use c350_drivers::cstn_lcd::Framebuffer;
-use c350_kernel::p2kfs::P2kFs;
+use c350_kernel::p2kfs::{Contact, P2kFs};
 
 pub struct PhonebookAppState {
     pub cursor: usize,
@@ -31,6 +31,10 @@ impl PhonebookAppState {
                 self.scroll = self.cursor - 3;
             }
         }
+    }
+
+    pub fn selected_contact<'a>(&self, fs: &'a P2kFs) -> Option<&'a Contact> {
+        fs.contacts.iter().filter(|c| c.used).nth(self.cursor)
     }
 
     pub fn render(&self, fb: &mut Framebuffer, pal: ThemePalette, fs: &P2kFs) {

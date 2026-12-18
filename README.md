@@ -17,7 +17,7 @@ A freestanding `#![no_std]` `#![no_main]` operating system kernel and firmware i
 | **Connectivity** | **Mini-USB** (PC sync & data) | Mini-USB FIFO driver + AT-command & P2K sync parser |
 | **Sound** | **16-voice polyphonic** ringtones + composer, **vibration** (no loudspeaker, no 3.5 mm jack) | 16-channel polyphonic tone synthesizer + vibration motor GPIO |
 | **Battery** | Removable **Li-Ion 600 mAh** (up to **190 h** standby, **4 h** talk time) | PMU ADC driver + 600 mAh discharge model |
-| **Apps & Games** | iTAP predictive text, SMS, **EMS 5.0**, **WAP 1.2.1** browser (WML), Organizer (Clock, Alarm, Calendar, Calculator, Currency), Voice Dial, Silver/Black cover themes, **MotoGP**, **AstroSmash**, **Snood21** | Complete built-in `#![no_std]` application suite |
+| **Apps & Games** | iTAP predictive text, SMS, **EMS 5.0** (send/read with 5 icons), **WAP 1.2.1** browser (WML), Organizer (Clock/Alarm, Calendar, Calculator, Currency, **Stopwatch**, **Countdown Timer**), Interactive **16-ch Ringtone Composer**, Phonebook Direct Dial, Band Switching (`900/1800` ↔ `850/1900`), Keypad Lock (`Menu + *`), Silver/Black cover themes, **MotoGP**, **AstroSmash**, **Snood21** | Complete built-in `#![no_std]` application suite |
 
 ## Architecture
 

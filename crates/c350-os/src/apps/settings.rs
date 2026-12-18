@@ -31,12 +31,17 @@ impl SettingsAppState {
         };
         fb.draw_str(4, CONTENT_Y + 1 + LINE_H, cover_str, pal.fg, None);
         fb.draw_str(4, CONTENT_Y + 1 + 2 * LINE_H, band.label(), pal.fg, None);
+        let wp_str = match self.wallpaper {
+            0 => "WP: Moto Ring",
+            1 => "WP: Horizon",
+            _ => "WP: Grid",
+        };
+        fb.draw_str(4, CONTENT_Y + 1 + 3 * LINE_H, wp_str, pal.fg, None);
         let bat_str = if battery.charging {
             "Bat: Charging"
         } else {
-            "Bat: 600mAh LiIon"
+            "#:Lock </>:Band"
         };
-        fb.draw_str(4, CONTENT_Y + 1 + 3 * LINE_H, bat_str, pal.fg, None);
-        fb.draw_str(4, CONTENT_Y + 1 + 4 * LINE_H, "Flash: 1MB NoSD", pal.fg, None);
+        fb.draw_str(4, CONTENT_Y + 1 + 4 * LINE_H, bat_str, pal.fg, None);
     }
 }
