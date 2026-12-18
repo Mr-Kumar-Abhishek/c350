@@ -1,5 +1,7 @@
 # Motorola C350 Bare-Metal Rust OS (`c350`)
 
+**Project Page:** [https://mr-kumar-abhishek.github.io/c350/](https://mr-kumar-abhishek.github.io/c350/)
+
 A freestanding `#![no_std]` `#![no_main]` operating system kernel and firmware image written in Rust (zero external crates) modeled on the **Motorola C350** hardware and software specifications from [`https://www.mobosdata.com/phone/motorola-c350/`](https://www.mobosdata.com/phone/motorola-c350/).
 
 ## Target Specifications
