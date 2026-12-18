@@ -1,0 +1,12 @@
+[package]
+name = "c350-kernel"
+version = "0.1.0"
+edition = "2021"
+description = "Freestanding RTOS microkernel, event ring, timer, and 1MB P2K flash filesystem for Motorola C350"
+
+[lib]
+name = "c350_kernel"
+path = "src/lib.rs"
+
+[dependencies]
+c350-drivers = { path = "../c350-drivers" }

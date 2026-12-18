@@ -1,0 +1,15 @@
+[workspace]
+members = [
+    "crates/c350-arch",
+    "crates/c350-drivers",
+    "crates/c350-kernel",
+    "crates/c350-os",
+]
+resolver = "2"
+
+[profile.release]
+panic = "abort"
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = false

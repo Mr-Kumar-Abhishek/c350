@@ -1,0 +1,19 @@
+[package]
+name = "c350-os"
+version = "0.1.0"
+edition = "2021"
+description = "Freestanding #![no_std] #![no_main] operating system firmware for the Motorola C350"
+
+[lib]
+name = "c350_os"
+path = "src/lib.rs"
+
+[[bin]]
+name = "c350-os"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+c350-arch = { path = "../c350-arch" }
+c350-drivers = { path = "../c350-drivers" }
+c350-kernel = { path = "../c350-kernel" }

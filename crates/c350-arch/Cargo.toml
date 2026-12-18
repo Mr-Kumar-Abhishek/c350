@@ -1,0 +1,9 @@
+[package]
+name = "c350-arch"
+version = "0.1.0"
+edition = "2021"
+description = "Bare-metal CPU boot, exception vectors, MMIO, and nostdlib intrinsics for Motorola C350 OS"
+
+[lib]
+name = "c350_arch"
+path = "src/lib.rs"

@@ -1,0 +1,12 @@
+[package]
+name = "c350-drivers"
+version = "0.1.0"
+edition = "2021"
+description = "Hardware drivers and Motorola C350 specification constants"
+
+[lib]
+name = "c350_drivers"
+path = "src/lib.rs"
+
+[dependencies]
+c350-arch = { path = "../c350-arch" }
