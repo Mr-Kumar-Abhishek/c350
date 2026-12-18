@@ -1,181 +1,226 @@
 <!DOCTYPE html>
-<html lang="en" data-cover="silver">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Motorola C350 Bare-Metal Rust OS (c350)</title>
+  <title>c350 OS — Bare-Metal Rust Operating System Documentation</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="hero">
-    <div class="container">
-      <div class="hero-top">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-title">c350 OS</span>
+        <span class="brand-sub">Bare-Metal Rust Firmware</span>
+      </div>
+      <nav>
+        <a href="#overview">1. Overview &amp; Design</a>
+        <a href="#boot">2. Boot &amp; Memory Maps</a>
+        <a href="#drivers">3. HAL &amp; MMIO Drivers</a>
+        <a href="#kernel">4. RTOS Kernel &amp; P2kFs</a>
+        <a href="#subsystems">5. OS Subsystems &amp; AT</a>
+        <a href="#apps">6. Built-In Applications</a>
+        <a href="#cicd">7. CI/CD &amp; Verification</a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="https://github.com/Mr-Kumar-Abhishek/c350" target="_blank" rel="noopener">GitHub Repository →</a>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section id="overview" class="doc-section">
         <div class="badges">
           <span class="badge">#![no_std]</span>
           <span class="badge">#![no_main]</span>
           <span class="badge">Zero External Crates</span>
+          <span class="badge">Zero Heap</span>
           <span class="badge">44,072 B / 1 MB Flash</span>
         </div>
-        <button id="cover-toggle" class="cover-btn" type="button">
-          Cover: <span id="cover-label">Silver</span>
-        </button>
-      </div>
-      <h1>Motorola C350 Bare-Metal Rust OS</h1>
-      <p class="subtitle">
-        A freestanding Rust operating system kernel and firmware image modeled strictly on the
-        <strong>Motorola C350</strong> hardware &amp; feature specifications from
-        <a href="https://www.mobosdata.com/phone/motorola-c350/" target="_blank" rel="noopener">mobosdata.com</a>.
-      </p>
-      <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/Mr-Kumar-Abhishek/c350" target="_blank" rel="noopener">View Repository</a>
-        <a class="btn secondary" href="#specs">Hardware Specs</a>
-        <a class="btn secondary" href="#build">Build &amp; Verify</a>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-    <section id="lcd-preview" class="card grid-2">
-      <div>
-        <h2>96 × 65 CSTN Display Architecture</h2>
-        <p>
-          The C350 ships with a <strong>96 × 65 pixel</strong> CSTN LCD supporting
-          <strong>4,096 colors</strong> (12-bit <code>Rgb444</code>) and 5 text lines.
-          <code>c350-os</code> renders a 10 px status bar, 45 px 5-line content viewport,
-          and 10 px softkey bar, with Silver and Black changeable cover themes.
+        <h1>c350: Bare-Metal Rust Operating System</h1>
+        <p class="lead">
+          <code>c350</code> is a freestanding, zero-dependency Rust operating system kernel and
+          flashable firmware image built around the hardware and software constraints of the
+          Motorola C350 (2G GSM/GPRS feature phone). Every layer—from <code>_start</code> boot
+          assembly and volatile MMIO drivers to the cooperative RTOS scheduler, 1 MB NOR flash
+          filesystem, and built-in application suite—runs in <code>#![no_std]</code> without
+          dynamic heap allocation or host OS syscalls.
         </p>
-        <ul class="compact-list">
-          <li><strong>Status Bar (10 px):</strong> GSM bars, GPRS <code>G</code>, SMS icon, Vibrate, 600 mAh battery</li>
-          <li><strong>Viewport (45 px):</strong> 5×7 bitmap font (ASCII 32–126), 5 text lines</li>
-          <li><strong>Softkeys (10 px):</strong> Left / Right action labels</li>
-        </ul>
-      </div>
-      <div class="phone-bezel">
-        <div class="earpiece"></div>
-        <div class="cstn-screen">
-          <div class="lcd-status">
-            <span>▂▄▆█ G ✉</span>
-            <span>[████]</span>
+        <div class="callout">
+          <strong>Design Principle:</strong> Static deterministic memory. All kernel structures,
+          task control blocks, event rings, framebuffers, and filesystem tables live in fixed
+          <code>.data</code>/<code>.bss</code> allocations bounded to fit within 128 KB SRAM and
+          1 MB internal NOR flash.
+        </div>
+      </section>
+
+      <section id="boot" class="doc-section">
+        <h2>2. Boot Sequence &amp; Memory Maps (<code>c350-arch</code>)</h2>
+        <p>
+          <code>crates/c350-arch</code> provides the architecture startup code, exception vector
+          tables, volatile MMIO register wrappers (<code>ReadOnly&lt;T&gt;</code>,
+          <code>WriteOnly&lt;T&gt;</code>, <code>ReadWrite&lt;T&gt;</code>), and freestanding
+          <code>-nostdlib</code> C memory intrinsics (<code>memcpy</code>, <code>memmove</code>,
+          <code>memset</code>, <code>memcmp</code>, <code>bcmp</code>).
+        </p>
+
+        <h3>AArch64 &amp; ARMv4T Boot Flow</h3>
+        <ol class="flow-list">
+          <li><strong>Mask Interrupts:</strong> Disable IRQ/FIQ (<code>msr daifset, #0xf</code> on AArch64; CPSR <code>0xC0</code> on ARM7TDMI-S).</li>
+          <li><strong>Stack Setup:</strong> Load linker symbol <code>__stack_top</code> (16 KB stack) into <code>sp</code>.</li>
+          <li><strong>Relocate <code>.data</code>:</strong> Copy initialized globals from Flash (<code>__data_load</code>) to SRAM (<code>__data_start..__data_end</code>).</li>
+          <li><strong>Zero <code>.bss</code>:</strong> Clear uninitialized static memory (<code>__bss_start..__bss_end</code>).</li>
+          <li><strong>Vector Table:</strong> Install 2 KB-aligned <code>VBAR_EL1</code> (16 × 128-byte slots) or ARMv4T 8-vector table (<code>Reset</code>, <code>Undef</code>, <code>SWI</code>, <code>PrefetchAbort</code>, <code>DataAbort</code>, <code>IRQ</code>, <code>FIQ</code>).</li>
+          <li><strong>Kernel Entry:</strong> Branch to <code>#[no_mangle] pub extern "C" fn kernel_main() -&gt; !</code>.</li>
+        </ol>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>AArch64 Linker Map (<code>linker/aarch64.ld</code>)</h4>
+            <table>
+              <thead><tr><th>Region</th><th>Origin</th><th>Length</th><th>Sections</th></tr></thead>
+              <tbody>
+                <tr><td><code>FLASH (rx)</code></td><td><code>0x40000000</code></td><td><code>1M</code></td><td><code>.text.boot</code>, <code>.text</code>, <code>.rodata</code></td></tr>
+                <tr><td><code>SRAM (rwx)</code></td><td><code>0x40100000</code></td><td><code>128K</code></td><td><code>.data</code>, <code>.bss</code>, <code>.stack</code> (16K)</td></tr>
+              </tbody>
+            </table>
           </div>
-          <div class="lcd-body">
-            <div class="lcd-carrier">GSM 900/1800</div>
-            <div class="lcd-time">12:00</div>
-            <div class="lcd-date">15/03/2003</div>
-          </div>
-          <div class="lcd-softkeys">
-            <span>Menu</span>
-            <span>Names</span>
+          <div class="card">
+            <h4>Motorola Neptune ARM7TDMI-S (<code>linker/armv4t_neptune.ld</code>)</h4>
+            <table>
+              <thead><tr><th>Region</th><th>Origin</th><th>Length</th><th>Sections</th></tr></thead>
+              <tbody>
+                <tr><td><code>FLASH (rx)</code></td><td><code>0x10000000</code></td><td><code>1M</code></td><td><code>.vectors</code>, <code>.text.boot</code>, <code>.text</code>, <code>.rodata</code></td></tr>
+                <tr><td><code>SRAM (rwx)</code></td><td><code>0x03FC0000</code></td><td><code>128K</code></td><td><code>.data</code>, <code>.bss</code>, <code>.stack</code> (16K)</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
-        <div class="moto-wordmark">MOTOROLA C350</div>
-      </div>
-    </section>
+      </section>
 
-    <section id="specs" class="card">
-      <h2>Hardware Specifications &amp; OS Mapping</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Subsystem</th>
-              <th>Motorola C350 Spec</th>
-              <th>Rust OS Implementation</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>CPU / Boot</strong></td>
-              <td>Motorola Neptune (ARM7TDMI-S / ARMv4T, 52 MHz)</td>
-              <td><code>c350-arch</code>: <code>_start</code> asm, exception vectors, <code>aarch64.ld</code> &amp; <code>armv4t_neptune.ld</code></td>
-            </tr>
-            <tr>
-              <td><strong>Display</strong></td>
-              <td>CSTN LCD, 96 × 65 px (5 lines), 4,096 colors</td>
-              <td><code>c350-drivers::cstn_lcd</code>: 12-bit <code>Rgb444</code> framebuffer, 5×7 font, MMIO flush</td>
-            </tr>
-            <tr>
-              <td><strong>Memory &amp; Flash</strong></td>
-              <td>~1 MB internal flash, no card slot</td>
-              <td><code>c350-drivers::flash</code> + <code>c350-kernel::p2kfs</code> (256 × 4 KB sectors, CRC32)</td>
-            </tr>
-            <tr>
-              <td><strong>Quotas</strong></td>
-              <td>100 Phonebook, 10/5/5 Call Logs, 25 Voice Dial</td>
-              <td>Strictly enforced fixed-capacity tables in <code>P2kFs</code></td>
-            </tr>
-            <tr>
-              <td><strong>Network &amp; SIM</strong></td>
-              <td>2G GSM 900/1800 (850/1900), GPRS Class 8, Mini-SIM</td>
-              <td><code>c350-drivers::gsm_modem</code> (no EDGE, Wi-Fi, BT, IR, GPS, or Radio)</td>
-            </tr>
-            <tr>
-              <td><strong>Connectivity</strong></td>
-              <td>Mini-USB (PC sync &amp; data)</td>
-              <td><code>c350-drivers::usb</code> + <code>c350-os::at</code> (<code>AT</code>, <code>ATI</code>, <code>AT+CBC</code>, <code>AT+CSQ</code>, <code>AT+CPBR=?</code>)</td>
-            </tr>
-            <tr>
-              <td><strong>Sound</strong></td>
-              <td>16-voice polyphonic, composer, vibration (no loudspeaker/jack)</td>
-              <td><code>c350-drivers::audio</code>: 16-channel <code>PolyphonicSynth</code> + vibration GPIO</td>
-            </tr>
-            <tr>
-              <td><strong>Battery</strong></td>
-              <td>Removable Li-Ion 600 mAh (190 h standby, 4 h talk)</td>
-              <td><code>c350-drivers::pmu</code>: 600 mAh coulomb/discharge model</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+      <section id="drivers" class="doc-section">
+        <h2>3. Hardware Abstraction &amp; MMIO Drivers (<code>c350-drivers</code>)</h2>
+        <p>
+          All peripherals are accessed via volatile MMIO registers defined in
+          <code>c350_drivers::mmio_map</code> alongside exact hardware constants in
+          <code>c350_drivers::specs</code>.
+        </p>
 
-    <section class="grid-2">
-      <div class="card">
-        <h2>4-Crate Workspace</h2>
-        <ul class="compact-list">
-          <li><code>crates/c350-arch</code> — <code>_start</code> boot asm, exception vectors, volatile MMIO, <code>-nostdlib</code> intrinsics</li>
-          <li><code>crates/c350-drivers</code> — LCD, keypad matrix, 1 MB NOR flash, GSM/GPRS, 16-voice audio, Mini-USB, PMU</li>
-          <li><code>crates/c350-kernel</code> — Cooperative RTOS scheduler, <code>EventQueue&lt;32&gt;</code>, 1 kHz <code>SysTimer</code>, <code>P2kFs</code></li>
-          <li><code>crates/c350-os</code> — <code>kernel_main() -&gt; !</code> firmware, UI chrome, iTAP, AT parser, apps &amp; 3 games</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h2>Built-In Applications &amp; Games</h2>
-        <ul class="compact-list">
-          <li><strong>Core:</strong> Idle &amp; Screensaver, Phone &amp; Call Records (10/5/5), Voice Dial (25), Phonebook (100)</li>
-          <li><strong>Comms:</strong> SMS &amp; EMS 5.0 (iTAP predictive text + multi-tap), WAP 1.2.1 WML browser</li>
-          <li><strong>Tools:</strong> Organizer (Clock/Alarm, Calendar, Calculator, Currency), 16-voice Composer, Settings</li>
-          <li><strong>Games:</strong> MotoGP, AstroSmash, Snood21</li>
-        </ul>
-      </div>
-    </section>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Peripheral</th><th>MMIO Base</th><th>Driver</th><th>Capabilities &amp; Constraints</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>CSTN LCD</td><td><code>0x4800_0000</code></td><td><code>CstnLcdController</code></td><td>96×65 px, 12-bit <code>Rgb444</code> (4,096 colors), 5×7 font, backlight PWM</td></tr>
+              <tr><td>Keypad Matrix</td><td><code>0x4800_1000</code></td><td><code>KeypadMatrix</code></td><td>Hardware debounce scan for <code>0–9</code>, <code>*</code>, <code>#</code>, Softkeys, Nav, Call, EndPower</td></tr>
+              <tr><td>NOR Flash</td><td><code>0x4800_2000</code></td><td><code>NorFlashMmio</code></td><td>1 MB internal flash (256 × 4 KB sectors); no removable card slot</td></tr>
+              <tr><td>GSM/GPRS UART</td><td><code>0x4800_3000</code></td><td><code>GsmModem</code></td><td>2G GSM 900/1800 &amp; 850/1900, GPRS Class 8, <code>AT+CSQ</code> RSSI mapping</td></tr>
+              <tr><td>Mini-SIM</td><td><code>0x4800_4000</code></td><td><code>GsmModem::read_sim_hardware</code></td><td>ISO-7816 Mini-SIM presence &amp; PIN lock detection</td></tr>
+              <tr><td>Polyphonic Audio</td><td><code>0x4800_5000</code></td><td><code>PolyphonicSynth</code></td><td>16-voice hardware tone channels + vibration motor GPIO (no loudspeaker/jack)</td></tr>
+              <tr><td>Mini-USB</td><td><code>0x4800_6000</code></td><td><code>MiniUsbController</code></td><td>TX/RX FIFOs for PC sync and AT command stream</td></tr>
+              <tr><td>PMU / Battery</td><td><code>0x4800_7000</code></td><td><code>PmuDriver</code> / <code>BatteryState</code></td><td>600 mAh Li-Ion ADC &amp; coulomb model (190 h standby / 4 h talk)</td></tr>
+              <tr><td>SysTick Timer</td><td><code>0x4800_8000</code></td><td><code>SysTimer</code></td><td>1 kHz hardware tick source</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-    <section id="build" class="card">
-      <h2>Build &amp; Verification</h2>
-      <pre><code># Run all 14 unit tests across the 4 crates
+      <section id="kernel" class="doc-section">
+        <h2>4. RTOS Microkernel &amp; <code>P2kFs</code> Flash Store (<code>c350-kernel</code>)</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Microkernel Primitives</h3>
+            <ul>
+              <li><strong>Cooperative Scheduler (<code>task.rs</code>):</strong> 16 fixed task control blocks with <code>Critical</code>, <code>Normal</code>, and <code>Background</code> priority levels, <code>sleep_ms</code>, <code>block</code>, and <code>wake</code>.</li>
+              <li><strong>IRQ Event Ring (<code>irq.rs</code>):</strong> Lock-free fixed ring buffer <code>EventQueue&lt;32&gt;</code> dispatching <code>Key</code>, <code>Tick</code>, <code>IncomingCall</code>, <code>IncomingSms</code>, <code>UsbRx</code>, <code>AlarmFired</code>, and <code>LowBattery</code>.</li>
+              <li><strong>System Timer (<code>timer.rs</code>):</strong> 1 kHz uptime counter, calendar-aware <code>ClockTime</code>, alarm trigger, 15 s backlight auto-off, and 30 s screensaver timeout.</li>
+              <li><strong>Memory Budget (<code>mem.rs</code>):</strong> Tracks 1 MB flash and 128 KB SRAM utilization.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><code>P2kFs</code> Internal Flash Filesystem</h3>
+            <p>
+              Persists to internal NOR flash at offset <code>0x80000</code> (upper 512 KB) with
+              magic header <code>b"C350"</code> and CRC32 integrity verification, enforcing fixed
+              storage quotas:
+            </p>
+            <ul>
+              <li><strong>Phonebook:</strong> <code>100</code> contact slots (16-byte name, 16-byte number, group, voice tag)</li>
+              <li><strong>Call Records:</strong> Ring buffers for <code>10</code> dialed, <code>5</code> received, <code>5</code> missed calls</li>
+              <li><strong>Voice Dial:</strong> <code>25</code> programmable voice tag mappings</li>
+              <li><strong>Messaging:</strong> <code>16</code> SMS / EMS 5.0 message slots (160-byte body + icon/melody IDs)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="subsystems" class="doc-section">
+        <h2>5. OS Subsystems &amp; Protocols (<code>c350-os</code>)</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>96×65 CSTN UI &amp; iTAP Engine</h3>
+            <ul>
+              <li><strong>UI Chrome (<code>ui.rs</code>):</strong> 10 px status bar, 45 px 5-line content viewport, 10 px softkey bar, with <code>Silver</code> and <code>Black</code> cover palettes.</li>
+              <li><strong>iTAP Input (<code>itap.rs</code>):</strong> Digit-sequence (<code>2–9</code>) dictionary prefix matching with candidate cycling and classic multi-tap / numeric fallback.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Mini-USB AT Command Parser (<code>at.rs</code>)</h3>
+            <table>
+              <thead><tr><th>Command</th><th>Response</th></tr></thead>
+              <tbody>
+                <tr><td><code>AT</code> / <code>ATI</code></td><td><code>OK</code> / <code>Motorola C350 (Neptune P2K Rust OS)</code></td></tr>
+                <tr><td><code>AT+CGMI</code> / <code>AT+CGMM</code></td><td><code>Motorola</code> / <code>C350</code></td></tr>
+                <tr><td><code>AT+CPBR=?</code></td><td><code>+CPBR: (1-100),16,16</code></td></tr>
+                <tr><td><code>AT+CBC</code> / <code>AT+CSQ</code></td><td>600 mAh battery % / GSM RSSI</td></tr>
+                <tr><td><code>AT+CGCLASS?</code></td><td><code>+CGCLASS: "B" (GPRS Class 8)</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="apps" class="doc-section">
+        <h2>6. Built-In Application Suite</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Module</th><th>Features</th></tr></thead>
+            <tbody>
+              <tr><td><code>apps/idle.rs</code></td><td>Standby screen with 4,096-color gradient wallpapers, carrier band, digital clock, date, and animated screensaver</td></tr>
+              <tr><td><code>apps/phone.rs</code></td><td>Numeric dialer, active call state, Dialed (10) / Received (5) / Missed (5) logs, Voice Dial (25)</td></tr>
+              <tr><td><code>apps/phonebook.rs</code></td><td>100-entry contact browser with scroll window</td></tr>
+              <tr><td><code>apps/messaging.rs</code></td><td>SMS &amp; EMS 5.0 inbox/compose with iTAP predictive text and EMS icon/melody metadata</td></tr>
+              <tr><td><code>apps/wap.rs</code></td><td>WAP 1.2.1 micro-browser with WML <code>&lt;card title="..."&gt;</code> parser over GPRS Class 8</td></tr>
+              <tr><td><code>apps/organizer.rs</code></td><td>Clock &amp; Alarm, Calendar, 4-function Calculator, and USD→EUR Currency Converter</td></tr>
+              <tr><td><code>apps/audio_app.rs</code></td><td>Sound profiles (Loud, Soft, Vibrate Only, Silent), 16-voice ringtone preview &amp; composer</td></tr>
+              <tr><td><code>apps/settings.rs</code></td><td>Silver/Black cover theme switcher, wallpaper selector, GSM band, battery &amp; 1 MB flash status</td></tr>
+              <tr><td><code>apps/games.rs</code></td><td>3 native 96×65 CSTN games: <strong>MotoGP</strong>, <strong>AstroSmash</strong>, and <strong>Snood21</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="cicd" class="doc-section">
+        <h2>7. CI/CD Pipelines &amp; Verification</h2>
+        <p>
+          GitHub Actions builds and verifies both target architectures on every push to
+          <code>main</code> and publishes release firmware binaries on <code>v*</code> tags.
+        </p>
+        <pre><code># Run all 14 unit tests across c350-arch, c350-drivers, c350-kernel, c350-os
 make test
 
-# Build freestanding ELF + raw binary and enforce 1 MB flash limit
+# Build freestanding ELF + raw binary and enforce the 1,048,576-byte (1 MB) flash limit
 make size
 # -> Firmware image: target/release/c350-os.bin (44072 / 1048576 bytes)
 
-# Inspect freestanding static ELF headers and sections
+# Inspect static ELF headers (Entry: 0x40000000, zero dynamic sections)
 readelf -h -l -S target/release/c350-os</code></pre>
-    </section>
-  </main>
-
-  <footer class="container footer">
-    <p>Motorola C350 Bare-Metal Rust OS • <a href="https://github.com/Mr-Kumar-Abhishek/c350" target="_blank" rel="noopener">Mr-Kumar-Abhishek/c350</a></p>
-  </footer>
-
-  <script>
-    const btn = document.getElementById('cover-toggle');
-    const lbl = document.getElementById('cover-label');
-    btn.addEventListener('click', () => {
-      const root = document.documentElement;
-      const next = root.getAttribute('data-cover') === 'silver' ? 'black' : 'silver';
-      root.setAttribute('data-cover', next);
-      lbl.textContent = next === 'silver' ? 'Silver' : 'Black';
-    });
-  </script>
+        <ul>
+          <li><strong>CI (<code>.github/workflows/ci.yml</code>):</strong> Runs workspace unit tests, builds <code>aarch64-unknown-none</code> and <code>armv4t-none-eabi</code> firmware binaries, asserts <code>&lt;= 1 MB</code>, and uploads artifacts.</li>
+          <li><strong>CD (<code>.github/workflows/release.yml</code>):</strong> Builds both firmware targets on tagged releases and attaches <code>.elf</code> + <code>.bin</code> images to GitHub Releases.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
 </body>
 </html>
