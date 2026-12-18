@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COCOMO II.2000 Report — c350 OS</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-title">c350 OS</span>
+        <span class="brand-sub">COCOMO II.2000 Report</span>
+      </div>
+      <nav>
+        <a href="index.html">← Back to OS Docs</a>
+        <a href="#sloc">1. SLOC Breakdown</a>
+        <a href="#scales">2. Scale Factors &amp; EAF</a>
+        <a href="#estimates">3. Effort &amp; Schedule</a>
+        <a href="#metrics">4. Firmware Metrics</a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="https://github.com/Mr-Kumar-Abhishek/c350/blob/main/docs/COCOMO-2000-REPORT.md" target="_blank" rel="noopener">Markdown Report →</a>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section class="doc-section">
+        <div class="badges">
+          <span class="badge">COCOMO II.2000</span>
+          <span class="badge">3,765 SLOC</span>
+          <span class="badge">18.95 PM (Embedded)</span>
+          <span class="badge">9.35 Months</span>
+        </div>
+        <h1>COCOMO II.2000 Post-Architecture Report</h1>
+        <p class="lead">
+          Quantitative effort, schedule, and staffing estimation for the
+          <strong>Motorola C350 Bare-Metal Rust OS</strong> (<code>A = 2.94</code>,
+          <code>B = 0.91</code>, <code>C = 3.67</code>, <code>D = 0.28</code>).
+        </p>
+      </section>
+
+      <section id="sloc" class="doc-section">
+        <h2>1. Source Lines of Code (SLOC) Breakdown</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Component</th><th>Files</th><th>Physical Lines</th><th>Non-Comment SLOC</th><th>Share</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>c350-arch</code></td><td>5</td><td>412</td><td>292</td><td>7.8%</td></tr>
+              <tr><td><code>c350-drivers</code></td><td>8</td><td>1,042</td><td>869</td><td>23.1%</td></tr>
+              <tr><td><code>c350-kernel</code></td><td>6</td><td>846</td><td>725</td><td>19.3%</td></tr>
+              <tr><td><code>c350-os</code></td><td>16</td><td>1,831</td><td>1,639</td><td>43.5%</td></tr>
+              <tr><td><code>linker + build + CI/CD</code></td><td>6</td><td>296</td><td>240</td><td>6.4%</td></tr>
+              <tr><td><strong>Total</strong></td><td><strong>41</strong></td><td><strong>4,427</strong></td><td><strong>3,765</strong></td><td><strong>100.0%</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="scales" class="doc-section">
+        <h2>2. Scale Factors &amp; Effort Adjustment Factor (EAF)</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Scale Factors (Nominal)</h3>
+            <ul>
+              <li><code>PREC</code> = 3.72, <code>FLEX</code> = 3.04, <code>RESL</code> = 4.24</li>
+              <li><code>TEAM</code> = 3.29, <code>PMAT</code> = 4.68</li>
+              <li><strong>ΣSF = 18.97</strong> → <code>E = 1.0997</code>, <code>F = 0.31794</code></li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Embedded Bare-Metal EAF = 1.50</h3>
+            <ul>
+              <li><code>RELY</code> (High): <strong>1.10</strong> — bare-metal CRC32 flash OS</li>
+              <li><code>CPLX</code> (High): <strong>1.17</strong> — RTOS, iTAP, 16-voice audio, games</li>
+              <li><code>TIME</code> (High): <strong>1.11</strong> — deterministic IRQ/event loop</li>
+              <li><code>STOR</code> (High): <strong>1.05</strong> — 1 MB flash / 128 KB SRAM</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="estimates" class="doc-section">
+        <h2>3. Effort, Schedule &amp; Staffing Estimates</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Scenario</th><th>EAF</th><th>Effort (PM)</th><th>Schedule (TDEV)</th><th>Average Staffing</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Nominal Baseline</td><td>1.00</td><td><strong>12.63 Person-Months</strong></td><td><strong>8.22 Months</strong></td><td>1.54 FTE</td></tr>
+              <tr><td>Embedded Bare-Metal OS</td><td>1.50</td><td><strong>18.95 Person-Months</strong></td><td><strong>9.35 Months</strong></td><td>2.03 FTE</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="metrics" class="doc-section">
+        <h2>4. Firmware &amp; Quality Metrics</h2>
+        <ul>
+          <li><strong>Binary Size:</strong> <code>44,072</code> / <code>1,048,576</code> bytes (<code>4.20%</code> of 1 MB Motorola C350 flash)</li>
+          <li><strong>Unit Tests:</strong> <code>14</code> passing tests across all 4 crates</li>
+          <li><strong>CI/CD:</strong> Automated <code>aarch64-unknown-none</code> and Motorola Neptune <code>armv4t-none-eabi</code> builds</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
