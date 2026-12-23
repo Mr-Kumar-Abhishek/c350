@@ -69,3 +69,36 @@ $$\text{PM} = A \times (\text{KSLOC})^E \times \text{EAF}, \qquad \text{TDEV} = 
 - **Compiled Firmware Binary (`c350-os.bin`)**: `44,072` bytes / `1,048,576` bytes (`4.20%` of Motorola C350 1 MB internal NOR flash)
 - **Automated Verification**: `14` passing unit tests across all 4 crates (`c350-arch`, `c350-drivers`, `c350-kernel`, `c350-os`)
 - **Dual-Target CI/CD**: Automated builds for `aarch64-unknown-none` and Motorola Neptune `armv4t-none-eabi`
+
+<!-- BEGIN_BRAIN_DATA_ADDENDUM -->
+
+---
+
+## Antigravity Brain Data & AI Session Telemetry (`COCOMO II.2000 AI-Tools Calibrated Addendum`)
+
+> Measured from `/home/userland/.gemini/antigravity-cli/brain` across **7** attributed AI session(s) and enriched via `gh` for `Mr-Kumar-Abhishek/c350`.
+
+| Metric | Value |
+| :--- | ---: |
+| **GitHub Repository (`gh`)** | [`Mr-Kumar-Abhishek/c350`](https://github.com/Mr-Kumar-Abhishek/c350) (Public, `68 KB` on GitHub) |
+| **Primary Language (`gh`)** | `Rust` |
+| **Attributed AI Sessions** | **7** |
+| **Deduplicated Brain Data** | **1.55 MB** (`1,583.6 KB`) |
+| **Raw Brain On-Disk Footprint** | 3.84 MB (`3,934.4 KB`) |
+| **Estimated AI Tokens (`chars / 4`)** | **155,019** tokens |
+| **Recorded Tool Calls** | 0 |
+| **Brain Density (`KB / Code SLOC`)** | `0.37 KB/SLOC` (`36.1 tokens/SLOC`) |
+| **Brain-to-GitHub Repo Size Ratio** | `23.29x` |
+| **COCOMO II.2000 AI-Tools Calibrated Cost** | **$27,664** (`23,51,424 INR`, `2.46 PM`) |
+| **Brain-Weighted Pro LLM Allocation (1.82% share)** | **$6** (`546 INR`) |
+
+### Brain Data Category Breakdown (Deduplicated)
+
+| Brain Category | Size (KB) | Size (MB) | Share |
+| :--- | ---: | ---: | ---: |
+| Transcripts (`transcript_full.jsonl`) | 1,097.8 KB | 1.07 MB | 69.3% |
+| Steps, Tasks & Messages | 482.3 KB | 0.47 MB | 30.5% |
+| Scratch Scripts (`scratch/`) | 2.7 KB | 0.00 MB | 0.2% |
+| Artifacts & Media (`.md`, `.png`, `.jpg`) | 0.8 KB | 0.00 MB | 0.1% |
+
+<!-- END_BRAIN_DATA_ADDENDUM -->
