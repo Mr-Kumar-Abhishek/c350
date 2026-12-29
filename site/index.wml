@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!DOCTYPE wml PUBLIC "-//WAPFORUM//DTD WML 1.1//EN" "http://www.wapforum.org/DTD/wml_1.1.xml">
+<wml>
+  <card id="main" title="Motorola C350 OS">
+    <p>
+      <b>Motorola C350 Rust OS</b><br/>
+      Neptune ARM7TDMI-S #![no_std]<br/>
+      96x65 4096-Color CSTN LCD<br/>
+      Flash: 44,072/1,048,576 B (4.20%)<br/>
+      SLOC: 3,765<br/>
+      <a href="#cocomo">COCOMO USD</a><br/>
+      <a href="index.html">HTML View</a>
+    </p>
+  </card>
+  <card id="cocomo" title="COCOMO USD">
+    <p>
+      <b>C350 Cost (USD)</b><br/>
+      Nominal: $142,215 (12.63 PM)<br/>
+      Classical: $59,826 (5.31 PM)<br/>
+      Organic: $108,691 (9.66 PM)<br/>
+      <a href="#main">Back</a>
+    </p>
+  </card>
+</wml>

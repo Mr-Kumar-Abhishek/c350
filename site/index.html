@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="HandheldFriendly" content="true" />
+  <meta name="MobileOptimized" content="width" />
+  <link rel="alternate" type="text/vnd.wap.wml" href="index.wml" title="WAP 1.1 WML Deck" />
+  <title>Motorola C350 — Bare-Metal Rust OS</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#overview"><span class="brand-dot"></span>Motorola C350 OS</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#overview">Overview</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#specs">Specs</a>
+        <a href="#cocomo">COCOMO</a>
+        <a href="index.wml">WAP 1.1</a>
+        <a href="https://github.com/Mr-Kumar-Abhishek/c350">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="overview" class="hero">
+      <span class="eyebrow">Motorola C350 · #![no_std] #![no_main]</span>
+      <h1>Motorola C350 Bare-Metal Rust OS</h1>
+      <p class="lead">
+        Freestanding, zero-dependency Rust operating system and firmware image modeled on the
+        <strong>Motorola C350</strong> (Neptune ARM7TDMI-S, 96×65 4,096-color CSTN LCD, 1 MB NOR flash).
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/Mr-Kumar-Abhishek/c350">View Source</a>
+        <a class="btn" href="#cocomo">COCOMO II.2000 Report</a>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-val">44,072 B</div><div class="kpi-lbl">4.20% of 1 MB Flash</div></div>
+        <div class="kpi-card"><div class="kpi-val">14 / 14</div><div class="kpi-lbl">Passing Unit Tests</div></div>
+        <div class="kpi-card"><div class="kpi-val">4 Crates</div><div class="kpi-lbl">Zero External Deps</div></div>
+        <div class="kpi-card"><div class="kpi-val">3,765 SLOC</div><div class="kpi-lbl">3.7650 KSLOC</div></div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2>4-Crate Bare-Metal Architecture</h2>
+      <div class="arch-grid">
+        <div class="card"><h3>c350-arch</h3><p><code>_start</code> boot asm, <code>VBAR_EL1</code> &amp; Neptune ARMv4T vectors, volatile MMIO, <code>-nostdlib</code> intrinsics.</p></div>
+        <div class="card"><h3>c350-drivers</h3><p>96×65 12-bit <code>Rgb444</code> CSTN LCD, keypad, 1 MB NOR flash, GSM/GPRS Class 8, 16-voice audio, Mini-USB, 600 mAh PMU.</p></div>
+        <div class="card"><h3>c350-kernel</h3><p>Priority RTOS scheduler, IRQ ring, 1 kHz timer, static SRAM budget, <code>P2kFs</code> (100 contacts, 10/5/5 logs).</p></div>
+        <div class="card"><h3>c350-os</h3><p><code>kernel_main() -&gt; !</code>, iTAP, EMS 5.0, WAP 1.2.1, Organizer, Composer, MotoGP, AstroSmash, Snood21.</p></div>
+      </div>
+    </section>
+
+    <section id="specs">
+      <h2>Hardware &amp; Software Specifications</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Subsystem</th><th>Specification</th><th>Implementation</th></tr></thead>
+          <tbody>
+            <tr><td data-label="Subsystem">Display</td><td data-label="Specification">96×65 CSTN, 4,096 colors</td><td data-label="Implementation"><code>Rgb444</code> 12-bit framebuffer + 5×7 font</td></tr>
+            <tr><td data-label="Subsystem">Storage</td><td data-label="Specification">1 MB NOR flash, 100 contacts, 10/5/5 logs</td><td data-label="Implementation"><code>P2kFs</code> CRC32 flash store</td></tr>
+            <tr><td data-label="Subsystem">Network</td><td data-label="Specification">GSM 900/1800, GPRS Class 8, Mini-USB</td><td data-label="Implementation">GSM/GPRS + ISO-7816 SIM + AT/P2K</td></tr>
+            <tr><td data-label="Subsystem">Audio &amp; Battery</td><td data-label="Specification">16-voice polyphonic + vibra, 600 mAh Li-Ion</td><td data-label="Implementation">16-ch synth + 190h/4h PMU model</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="cocomo">
+      <h2>COCOMO II.2000 &amp; COCOMO 81 Report (USD)</h2>
+      <div class="cocomo-grid" style="margin-bottom: 0.95rem;">
+        <div class="card">
+          <h3>Codebase &amp; Rate</h3>
+          <ul>
+            <li><strong>Measured SLOC:</strong> 3,765 (3.7650 KSLOC)</li>
+            <li><strong>Loaded Rate:</strong> $11,257.20 / PM (152 hrs / PM)</li>
+            <li><strong>Nominal Cost:</strong> $142,215 USD (12.63 PM)</li>
+            <li><strong>Classical Cost:</strong> $59,826 USD (5.31 PM)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Flash Utilization</h3>
+          <p><code>44,072 / 1,048,576</code> bytes (<code>4.20%</code> of 1 MB internal flash)</p>
+          <div class="flash-track"><div class="flash-fill" style="width: 4.20%;"></div></div>
+          <p>Static AArch64 <code>EXEC</code> ELF entering at <code>0x40000000</code>.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Model</th><th>Effort (PM)</th><th>Hours (@152h)</th><th>Schedule (mo)</th><th>Est. Cost (USD)</th></tr></thead>
+          <tbody>
+            <tr><td data-label="Model">Basic COCOMO 81 — Organic</td><td data-label="Effort (PM)">9.66</td><td data-label="Hours (@152h)">1,467.6</td><td data-label="Schedule (mo)">5.92</td><td data-label="Est. Cost (USD)"><strong>$108,691</strong></td></tr>
+            <tr><td data-label="Model">Basic COCOMO 81 — Semi-Detached</td><td data-label="Effort (PM)">13.24</td><td data-label="Hours (@152h)">2,012.9</td><td data-label="Schedule (mo)">6.17</td><td data-label="Est. Cost (USD)"><strong>$149,076</strong></td></tr>
+            <tr><td data-label="Model">COCOMO II.2000 — Nominal</td><td data-label="Effort (PM)">12.63</td><td data-label="Hours (@152h)">1,920.3</td><td data-label="Schedule (mo)">8.22</td><td data-label="Est. Cost (USD)"><strong>$142,215</strong></td></tr>
+            <tr><td data-label="Model">COCOMO II.2000 — Classical Calibrated</td><td data-label="Effort (PM)">5.31</td><td data-label="Hours (@152h)">807.8</td><td data-label="Schedule (mo)">6.09</td><td data-label="Est. Cost (USD)"><strong>$59,826</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <a href="https://mr-kumar-abhishek.github.io/">Mr-Kumar-Abhishek</a> · <a href="index.wml">WAP 1.1 (WML)</a>
+  </footer>
+</body>
+</html>
